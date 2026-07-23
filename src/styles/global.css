@@ -1,0 +1,66 @@
+:root {
+  --navy: rgb(27, 56, 146);
+  --navy-hover: rgb(20, 42, 110);
+  --bg: rgb(255, 255, 255);
+  --text: rgb(26, 32, 44);
+  --text-secondary: rgb(74, 85, 104);
+  --text-muted: rgb(113, 128, 150);
+  --text-faint: rgb(160, 174, 192);
+  --border: rgb(237, 242, 247);
+  --border-strong: rgb(203, 213, 224);
+  --danger: rgb(217, 83, 79);
+  --danger-bg: rgba(217, 83, 79, 0.1);
+  --info-blue: rgb(30, 136, 229);
+  --surface: rgb(247, 250, 252);
+  --font-main: 'Galano Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  font-family: var(--font-main);
+  color: var(--text);
+}
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--navy);
+}
+a:hover {
+  color: var(--navy-hover);
+}
+
+input[type='number']::-webkit-inner-spin-button {
+  opacity: 1;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
