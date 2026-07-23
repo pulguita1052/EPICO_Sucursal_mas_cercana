@@ -1,0 +1,213 @@
+import { useState } from 'react';
+
+export interface ItemRow {
+  sku: string;
+  nombre: string;
+  existencia: number;
+  qty: number;
+  unitario: number;
+  editable: boolean;
+  maxQty?: number;
+  onChange?: (qty: number) => void;
+}
+
+interface SucursalSubCardProps {
+  nombre: string;
+  distanciaKm?: number;
+  tiempoEntrega?: string;
+  tipoEnvio?: string;
+  badge?: { label: string; tone: 'danger' | 'info' };
+  items: ItemRow[];
+  defaultOpen?: boolean;
+}
+
+export default function SucursalSubCard({
+  nombre,
+  distanciaKm,
+  tiempoEntrega,
+  tipoEnvio,
+  badge,
+  items,
+  defaultOpen = true,
+}: SucursalSubCardProps) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div style={{ border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 20px 20px' }}>
+      <div
+        onClick={() => setOpen((o) => !o)}
+        style={{
+          cursor: 'pointer',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          height: 32,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="material-icons" style={{ fontSize: 20, color: 'var(--navy)' }}>
+            storefront
+          </span>
+          <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{nombre}</span>
+          {badge && (
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                color: badge.tone === 'danger' ? 'var(--danger)' : 'var(--info-blue)',
+                background: badge.tone === 'danger' ? 'var(--danger-bg)' : 'rgba(30,136,229,0.1)',
+                padding: '3px 8px',
+                borderRadius: 4,
+              }}
+            >
+              {badge.label}
+            </span>
+          )}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontSize: 14, color: 'rgb(23,25,35)' }}>({items.length} ARTÍCULOS)</span>
+          <span
+            className="material-icons"
+            style={{ fontSize: 22, color: 'var(--text)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
+          >
+            expand_more
+          </span>
+        </div>
+      </div>
+
+      {open && (
+        <>
+          {(distanciaKm !== undefined || tiempoEntrega || tipoEnvio) && (
+            <div style={{ display: 'flex', gap: 30, alignItems: 'center', height: 30, marginTop: 10 }}>
+              {tiempoEntrega && (
+                <span style={{ fontSize: 14, color: 'rgb(23,25,35)' }}>
+                  Entrega estimada: <strong style={{ color: 'var(--navy)' }}>{tiempoEntrega}</strong>
+                </span>
+              )}
+              {distanciaKm !== undefined && (
+                <span style={{ fontSize: 14, color: 'rgb(23,25,35)' }}>
+                  Distancia: <strong style={{ color: 'var(--navy)' }}>{distanciaKm} km</strong>
+                </span>
+              )}
+              {tipoEnvio && (
+                <span style={{ fontSize: 14, color: 'rgb(23,25,35)' }}>
+                  Tipo de envío: <strong style={{ color: 'var(--navy)' }}>{tipoEnvio}</strong>
+                </span>
+              )}
+            </div>
+          )}
+
+          <div style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 5, overflow: 'hidden' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '40px minmax(140px,1fr) 80px 70px 80px',
+                background: 'var(--surface)',
+              }}
+            >
+              <span />
+              <span style={{ padding: 8, fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                Descripción
+              </span>
+              <span
+                style={{
+                  padding: 8,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: 'var(--text-muted)',
+                  textTransform: 'uppercase',
+                  textAlign: 'center',
+                }}
+              >
+                Existencia
+              </span>
+              <span
+                style={{
+                  padding: 8,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: 'var(--text-muted)',
+                  textTransform: 'uppercase',
+                  textAlign: 'center',
+                }}
+              >
+                Cantidad
+              </span>
+              <span
+                style={{
+                  padding: 8,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: 'var(--text-muted)',
+                  textTransform: 'uppercase',
+                  textAlign: 'center',
+                }}
+              >
+                Total
+              </span>
+            </div>
+            {items.map((row) => (
+              <div
+                key={row.sku}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '40px minmax(140px,1fr) 80px 70px 80px',
+                  borderTop: '1px solid var(--border)',
+                  alignItems: 'center',
+                  height: 44,
+                }}
+              >
+                <span
+                  className="material-icons"
+                  style={{ padding: 8, textAlign: 'center', fontSize: 16, color: 'var(--text-faint)' }}
+                >
+                  inventory_2
+                </span>
+                <span
+                  title={row.nombre}
+                  style={{
+                    padding: 8,
+                    fontSize: 13,
+                    color: 'var(--text)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {row.nombre}
+                </span>
+                <span style={{ padding: 8, textAlign: 'center', fontSize: 13, color: 'var(--text)' }}>
+                  {row.existencia}
+                </span>
+                {row.editable ? (
+                  <span style={{ padding: 8, display: 'flex', justifyContent: 'center' }}>
+                    <input
+                      type="number"
+                      min={0}
+                      max={row.maxQty}
+                      value={row.qty}
+                      onChange={(e) => row.onChange?.(Math.max(0, parseInt(e.target.value) || 0))}
+                      style={{
+                        width: 60,
+                        height: 28,
+                        border: '1px solid var(--border-strong)',
+                        borderRadius: 4,
+                        textAlign: 'center',
+                        fontSize: 13,
+                      }}
+                    />
+                  </span>
+                ) : (
+                  <span style={{ padding: 8, textAlign: 'center', fontSize: 13, color: 'var(--text)' }}>{row.qty}</span>
+                )}
+                <span style={{ padding: 8, textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>
+                  ${(row.qty * row.unitario).toLocaleString('es-MX')}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
