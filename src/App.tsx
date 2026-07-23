@@ -59,22 +59,11 @@ export default function App() {
   const [opcion4Resultado, setOpcion4Resultado] = useState<ResultadoOpcionConTraspasos>(opcion4Inicial);
   const [needsRecalcOpcion4, setNeedsRecalcOpcion4] = useState(false);
 
-  function asignadoPorSku(traspasos: ResultadoTraspaso): Record<string, number> {
-    const asignado: Record<string, number> = {};
-    for (const asig of traspasos.asignaciones) {
-      for (const pieza of asig.piezas) {
-        asignado[pieza.sku] = (asignado[pieza.sku] ?? 0) + pieza.qty;
-      }
-    }
-    return asignado;
-  }
-
   function handleQtyPreChange(sku: string, qty: number) {
-    const nuevo = { ...qtyPre, [sku]: qty };
-    setQtyPre(nuevo);
-    const asignado = asignadoPorSku(traspasosPre);
-    const cubierto = (stockPredefinida[sku] ?? 0) + (asignado[sku] ?? 0);
-    if (qty > cubierto) setNeedsRecalcPre(true);
+    setQtyPre((prev) => ({ ...prev, [sku]: qty }));
+    // Cualquier edición (para arriba o para abajo) puede volver innecesario o
+    // insuficiente el traspaso ya calculado, así que siempre exige recalcular.
+    setNeedsRecalcPre(true);
   }
 
   function handleRecalcularPre() {
@@ -88,12 +77,9 @@ export default function App() {
   }
 
   function handleQtyOpcion4Change(sku: string, qty: number) {
-    const nuevo = { ...qtyOpcion4, [sku]: qty };
-    setQtyOpcion4(nuevo);
-    const stockBase = STOCK_POR_SUCURSAL[opcion4Resultado.baseId] ?? {};
-    const asignado = asignadoPorSku(opcion4Resultado.traspasos);
-    const cubierto = (stockBase[sku] ?? 0) + (asignado[sku] ?? 0);
-    if (qty > cubierto) setNeedsRecalcOpcion4(true);
+    setQtyOpcion4((prev) => ({ ...prev, [sku]: qty }));
+    // Mismo criterio que la predefinida: cualquier edición exige recalcular.
+    setNeedsRecalcOpcion4(true);
   }
 
   function handleRecalcularOpcion4() {

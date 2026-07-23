@@ -144,8 +144,8 @@ export default function PredefinidaCard({
               }}
             >
               <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--danger)' }}>
-                Editaste una cantidad que requiere más traspaso del que ya está calculado. Recalcula antes de
-                continuar.
+                Editaste una cantidad. Recalcula los traspasos antes de continuar — si ya no se necesitan, las
+                sucursales de traspaso se quitan solas.
               </span>
               <div
                 onClick={onRecalcular}
