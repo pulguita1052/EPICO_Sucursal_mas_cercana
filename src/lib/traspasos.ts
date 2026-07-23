@@ -70,3 +70,60 @@ export function calcularTraspasos(
   const cubierto = Object.values(restante).every((v) => v <= 0);
   return { asignaciones, cubierto };
 }
+
+export function sucursalMasCercana(sucursales: Sucursal[], excluirIds: string[] = []): Sucursal | undefined {
+  return sucursales
+    .filter((s) => !excluirIds.includes(s.id))
+    .slice()
+    .sort((a, b) => a.distanciaKm - b.distanciaKm)[0];
+}
+
+export interface ResultadoOpcionConTraspasos {
+  viable: boolean;
+  baseId: string;
+  /** SKUs sin existencia en la sucursal base — quedan excluidos de la opción por completo. */
+  cajaGris: string[];
+  traspasos: ResultadoTraspaso;
+}
+
+// "Opción con traspasos": arma una opción de envío alrededor de la sucursal más
+// cercana (base) y la completa con traspasos de sucursales locales/locales
+// extendidas dentro de su rango de distancia. Si con todo ese pool no se cubre
+// el 100% de lo que sí está disponible en la base, la opción no es viable.
+//
+// Simplificaciones de prototipo, señaladas explícitamente porque la regla de
+// negocio real todavía no está definida:
+// - No se modelan promociones ni productos exclusivos de pickup (el catálogo
+//   mock no trae esos atributos).
+// - El orden de prioridad entre candidatas usa solo distancia; las "reglas de
+//   ordenamiento del segmento del cliente" no están modeladas.
+// - RESERVA_MINIMA_PCT se reutiliza como stand-in del "umbral dinámico
+//   (ERB-45161)", que no está definido aquí.
+// - La regla de rentabilidad (punto 4) no se implementa: está pendiente de
+//   una historia separada, según se indicó al pedir esta opción.
+export function calcularOpcionConTraspasos(
+  qty: Record<string, number>,
+  sucursales: Sucursal[],
+  stockPorSucursal: Record<string, Record<string, number>>,
+): ResultadoOpcionConTraspasos {
+  const base = sucursalMasCercana(sucursales);
+  if (!base) {
+    return { viable: false, baseId: '', cajaGris: [], traspasos: { asignaciones: [], cubierto: false } };
+  }
+
+  const stockBase = stockPorSucursal[base.id] ?? {};
+  const cajaGris = Object.keys(qty).filter((sku) => (stockBase[sku] ?? 0) === 0);
+
+  const qtyConsiderada: Record<string, number> = {};
+  for (const sku of Object.keys(qty)) {
+    if (!cajaGris.includes(sku)) qtyConsiderada[sku] = qty[sku];
+  }
+
+  const faltante = calcularFaltante(qtyConsiderada, stockBase);
+  const candidatas = sucursales.filter(
+    (s) => s.id !== base.id && (s.categoria === 'local' || s.categoria === 'localExtendido'),
+  );
+  const traspasos = calcularTraspasos(faltante, candidatas, stockPorSucursal, []);
+
+  return { viable: traspasos.cubierto, baseId: base.id, cajaGris, traspasos };
+}

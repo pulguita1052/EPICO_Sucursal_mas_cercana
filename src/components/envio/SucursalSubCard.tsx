@@ -9,6 +9,8 @@ export interface ItemRow {
   editable: boolean;
   maxQty?: number;
   onChange?: (qty: number) => void;
+  /** Sin existencia en esta sucursal — se muestra en gris y no participa de la opción. */
+  unavailable?: boolean;
 }
 
 interface SucursalSubCardProps {
@@ -155,6 +157,7 @@ export default function SucursalSubCard({
                   borderTop: '1px solid var(--border)',
                   alignItems: 'center',
                   height: 44,
+                  opacity: row.unavailable ? 0.55 : 1,
                 }}
               >
                 <span
@@ -179,7 +182,22 @@ export default function SucursalSubCard({
                 <span style={{ padding: 8, textAlign: 'center', fontSize: 13, color: 'var(--text)' }}>
                   {row.existencia}
                 </span>
-                {row.editable ? (
+                {row.unavailable ? (
+                  <span style={{ padding: 8, display: 'flex', justifyContent: 'center' }}>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: 'var(--text-muted)',
+                        background: 'var(--surface)',
+                        padding: '3px 6px',
+                        borderRadius: 4,
+                      }}
+                    >
+                      Caja gris
+                    </span>
+                  </span>
+                ) : row.editable ? (
                   <span style={{ padding: 8, display: 'flex', justifyContent: 'center' }}>
                     <input
                       type="number"
@@ -201,7 +219,7 @@ export default function SucursalSubCard({
                   <span style={{ padding: 8, textAlign: 'center', fontSize: 13, color: 'var(--text)' }}>{row.qty}</span>
                 )}
                 <span style={{ padding: 8, textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>
-                  ${(row.qty * row.unitario).toLocaleString('es-MX')}
+                  {row.unavailable ? '—' : `$${(row.qty * row.unitario).toLocaleString('es-MX')}`}
                 </span>
               </div>
             ))}

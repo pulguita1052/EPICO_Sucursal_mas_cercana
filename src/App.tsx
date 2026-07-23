@@ -7,6 +7,7 @@ import StepCarrito from './components/steps/StepCarrito';
 import StepPago from './components/steps/StepPago';
 import StepRevision from './components/steps/StepRevision';
 import StepEnvio, { type Escenario, type TabEnvio } from './components/envio/StepEnvio';
+import { OPCION_4_ID } from './components/envio/OpcionesCard';
 import {
   PRODUCTOS,
   SUCURSALES,
@@ -17,7 +18,13 @@ import {
   OPCIONES_ENVIO,
   nombreSucursal,
 } from './data/mock';
-import { calcularFaltante, calcularTraspasos, type ResultadoTraspaso } from './lib/traspasos';
+import {
+  calcularFaltante,
+  calcularTraspasos,
+  calcularOpcionConTraspasos,
+  type ResultadoTraspaso,
+  type ResultadoOpcionConTraspasos,
+} from './lib/traspasos';
 
 const stockPredefinida = STOCK_POR_SUCURSAL[SUCURSAL_PREDEFINIDA_ID];
 
@@ -32,6 +39,10 @@ function qtySelInicial(): Record<string, Record<string, number>> {
   return base;
 }
 
+function opcion4Inicial(): ResultadoOpcionConTraspasos {
+  return calcularOpcionConTraspasos(QTY_SEL_BASE, SUCURSALES, STOCK_POR_SUCURSAL);
+}
+
 export default function App() {
   const [step, setStep] = useState(0);
   const [tab, setTab] = useState<TabEnvio>('domicilio');
@@ -43,6 +54,10 @@ export default function App() {
 
   const [qtyPorOpcion, setQtyPorOpcion] = useState(qtySelInicial);
   const [selectedOpcion, setSelectedOpcion] = useState(OPCIONES_ENVIO[0].id);
+
+  const [qtyOpcion4, setQtyOpcion4] = useState<Record<string, number>>(QTY_SEL_BASE);
+  const [opcion4Resultado, setOpcion4Resultado] = useState<ResultadoOpcionConTraspasos>(opcion4Inicial);
+  const [needsRecalcOpcion4, setNeedsRecalcOpcion4] = useState(false);
 
   function asignadoPorSku(traspasos: ResultadoTraspaso): Record<string, number> {
     const asignado: Record<string, number> = {};
@@ -72,7 +87,26 @@ export default function App() {
     setQtyPorOpcion((prev) => ({ ...prev, [opcionId]: { ...prev[opcionId], [sku]: qty } }));
   }
 
-  const goNextBloqueado = step === 2 && tab === 'domicilio' && scenario === 'predefinida' && needsRecalcPre;
+  function handleQtyOpcion4Change(sku: string, qty: number) {
+    const nuevo = { ...qtyOpcion4, [sku]: qty };
+    setQtyOpcion4(nuevo);
+    const stockBase = STOCK_POR_SUCURSAL[opcion4Resultado.baseId] ?? {};
+    const asignado = asignadoPorSku(opcion4Resultado.traspasos);
+    const cubierto = (stockBase[sku] ?? 0) + (asignado[sku] ?? 0);
+    if (qty > cubierto) setNeedsRecalcOpcion4(true);
+  }
+
+  function handleRecalcularOpcion4() {
+    const resultado = calcularOpcionConTraspasos(qtyOpcion4, SUCURSALES, STOCK_POR_SUCURSAL);
+    setOpcion4Resultado(resultado);
+    setNeedsRecalcOpcion4(false);
+    // Si al recalcular deja de ser viable, no se puede dejar seleccionada una opción oculta.
+    if (!resultado.viable && selectedOpcion === OPCION_4_ID) setSelectedOpcion(OPCIONES_ENVIO[0].id);
+  }
+
+  const opcion4Bloqueada =
+    step === 2 && tab === 'domicilio' && scenario === 'seleccion' && selectedOpcion === OPCION_4_ID && needsRecalcOpcion4;
+  const goNextBloqueado = (step === 2 && tab === 'domicilio' && scenario === 'predefinida' && needsRecalcPre) || opcion4Bloqueada;
 
   function goNext() {
     if (goNextBloqueado) return;
@@ -114,6 +148,11 @@ export default function App() {
                     selectedOpcion={selectedOpcion}
                     onSelectOpcion={setSelectedOpcion}
                     onQtySelChange={handleQtySelChange}
+                    opcion4Resultado={opcion4Resultado}
+                    qtyOpcion4={qtyOpcion4}
+                    onQtyOpcion4Change={handleQtyOpcion4Change}
+                    needsRecalcOpcion4={needsRecalcOpcion4}
+                    onRecalcularOpcion4={handleRecalcularOpcion4}
                   />
                 )}
                 {step === 3 && (
@@ -125,6 +164,7 @@ export default function App() {
                     opciones={OPCIONES_ENVIO}
                     selectedOpcion={selectedOpcion}
                     qtyPorOpcion={qtyPorOpcion}
+                    opcion4Resultado={opcion4Resultado}
                   />
                 )}
               </>

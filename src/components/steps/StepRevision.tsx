@@ -1,6 +1,7 @@
 import type { Escenario } from '../envio/StepEnvio';
+import { OPCION_4_ID } from '../envio/OpcionesCard';
 import type { OpcionEnvio } from '../../data/mock';
-import type { ResultadoTraspaso } from '../../lib/traspasos';
+import type { ResultadoTraspaso, ResultadoOpcionConTraspasos } from '../../lib/traspasos';
 import { nombreSucursal } from '../../data/mock';
 
 interface Envio {
@@ -16,6 +17,7 @@ interface StepRevisionProps {
   opciones: OpcionEnvio[];
   selectedOpcion: string;
   qtyPorOpcion: Record<string, Record<string, number>>;
+  opcion4Resultado: ResultadoOpcionConTraspasos;
 }
 
 export default function StepRevision({
@@ -26,6 +28,7 @@ export default function StepRevision({
   opciones,
   selectedOpcion,
   qtyPorOpcion,
+  opcion4Resultado,
 }: StepRevisionProps) {
   const envios: Envio[] =
     scenario === 'predefinida'
@@ -39,14 +42,22 @@ export default function StepRevision({
             detalle: `${a.piezas.length} artículos · Traspaso entrante`,
           })),
         ]
-      : (() => {
-          const opcion = opciones.find((o) => o.id === selectedOpcion);
-          const qty = qtyPorOpcion[selectedOpcion] ?? {};
-          if (!opcion) return [];
-          return opcion.sucursales
-            .filter((s) => s.skus.some((sku) => (qty[sku] ?? 0) > 0))
-            .map((s) => ({ nombre: nombreSucursal(s.sucursalId), detalle: `${s.skus.length} artículos` }));
-        })();
+      : selectedOpcion === OPCION_4_ID
+        ? [
+            { nombre: nombreSucursal(opcion4Resultado.baseId), detalle: 'Sucursal base' },
+            ...opcion4Resultado.traspasos.asignaciones.map((a) => ({
+              nombre: nombreSucursal(a.sucursalId),
+              detalle: `${a.piezas.length} artículos · Traspaso entrante`,
+            })),
+          ]
+        : (() => {
+            const opcion = opciones.find((o) => o.id === selectedOpcion);
+            const qty = qtyPorOpcion[selectedOpcion] ?? {};
+            if (!opcion) return [];
+            return opcion.sucursales
+              .filter((s) => s.skus.some((sku) => (qty[sku] ?? 0) > 0))
+              .map((s) => ({ nombre: nombreSucursal(s.sucursalId), detalle: `${s.skus.length} artículos` }));
+          })();
 
   const metodoLabel = scenario === 'predefinida' ? 'Sucursal predefinida' : 'Selección de opciones';
 

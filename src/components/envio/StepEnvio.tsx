@@ -1,5 +1,5 @@
 import type { Producto, OpcionEnvio } from '../../data/mock';
-import type { ResultadoTraspaso } from '../../lib/traspasos';
+import type { ResultadoTraspaso, ResultadoOpcionConTraspasos } from '../../lib/traspasos';
 import PredefinidaCard from './PredefinidaCard';
 import OpcionesCard from './OpcionesCard';
 
@@ -26,6 +26,12 @@ interface StepEnvioProps {
   selectedOpcion: string;
   onSelectOpcion: (opcionId: string) => void;
   onQtySelChange: (opcionId: string, sku: string, qty: number) => void;
+
+  opcion4Resultado: ResultadoOpcionConTraspasos;
+  qtyOpcion4: Record<string, number>;
+  onQtyOpcion4Change: (sku: string, qty: number) => void;
+  needsRecalcOpcion4: boolean;
+  onRecalcularOpcion4: () => void;
 }
 
 const TABS: { id: TabEnvio; label: string }[] = [
@@ -129,6 +135,13 @@ export default function StepEnvio(props: StepEnvioProps) {
               selectedOpcion={props.selectedOpcion}
               onSelectOpcion={props.onSelectOpcion}
               onQtyChange={props.onQtySelChange}
+              opcion4={{
+                resultado: props.opcion4Resultado,
+                qty: props.qtyOpcion4,
+                onQtyChange: props.onQtyOpcion4Change,
+                needsRecalc: props.needsRecalcOpcion4,
+                onRecalcular: props.onRecalcularOpcion4,
+              }}
             />
           )}
         </div>

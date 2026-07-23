@@ -1,6 +1,17 @@
 import type { Producto, OpcionEnvio } from '../../data/mock';
 import { nombreSucursal, STOCK_POR_SUCURSAL } from '../../data/mock';
+import type { ResultadoOpcionConTraspasos } from '../../lib/traspasos';
 import SucursalSubCard from './SucursalSubCard';
+
+export const OPCION_4_ID = 'opcion-4';
+
+interface Opcion4Props {
+  resultado: ResultadoOpcionConTraspasos;
+  qty: Record<string, number>;
+  onQtyChange: (sku: string, qty: number) => void;
+  needsRecalc: boolean;
+  onRecalcular: () => void;
+}
 
 interface OpcionesCardProps {
   productos: Producto[];
@@ -9,6 +20,40 @@ interface OpcionesCardProps {
   selectedOpcion: string;
   onSelectOpcion: (opcionId: string) => void;
   onQtyChange: (opcionId: string, sku: string, qty: number) => void;
+  opcion4?: Opcion4Props;
+}
+
+function OpcionHeader({ label, envios, selected, onClick }: { label: string; envios: number; selected: boolean; onClick: () => void }) {
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        cursor: 'pointer',
+        height: 60,
+        borderRadius: '10px 10px 0 0',
+        background: 'var(--surface)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 20px',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+        <div
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: '#fff',
+            boxShadow: selected ? 'inset 0 0 0 7px var(--navy)' : 'inset 0 0 0 1px var(--border-strong)',
+          }}
+        />
+        <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>
+          {label} · {envios} {envios === 1 ? 'envío' : 'envíos'}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export default function OpcionesCard({
@@ -18,6 +63,7 @@ export default function OpcionesCard({
   selectedOpcion,
   onSelectOpcion,
   onQtyChange,
+  opcion4,
 }: OpcionesCardProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -29,35 +75,12 @@ export default function OpcionesCard({
 
         return (
           <div key={opcion.id} style={{ borderRadius: 10, boxShadow: '0 3px 8px rgba(0,0,0,0.15)' }}>
-            <div
+            <OpcionHeader
+              label={`Opción ${idx + 1}`}
+              envios={sucursalesActivas.length}
+              selected={selected}
               onClick={() => onSelectOpcion(opcion.id)}
-              style={{
-                cursor: 'pointer',
-                height: 60,
-                borderRadius: '10px 10px 0 0',
-                background: 'var(--surface)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0 20px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                <div
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: '50%',
-                    background: '#fff',
-                    boxShadow: selected ? 'inset 0 0 0 7px var(--navy)' : 'inset 0 0 0 1px var(--border-strong)',
-                  }}
-                />
-                <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>
-                  Opción {idx + 1} · {sucursalesActivas.length} {sucursalesActivas.length === 1 ? 'envío' : 'envíos'}
-                </span>
-              </div>
-            </div>
-
+            />
             {selected && (
               <div style={{ padding: '20px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {sucursalesActivas.map((suc) => (
@@ -85,6 +108,93 @@ export default function OpcionesCard({
           </div>
         );
       })}
+
+      {opcion4?.resultado.viable && (
+        <div style={{ borderRadius: 10, boxShadow: '0 3px 8px rgba(0,0,0,0.15)' }}>
+          <OpcionHeader
+            label="Opción 4 (sucursal base con traspasos)"
+            envios={1 + opcion4.resultado.traspasos.asignaciones.length}
+            selected={selectedOpcion === OPCION_4_ID}
+            onClick={() => onSelectOpcion(OPCION_4_ID)}
+          />
+          {selectedOpcion === OPCION_4_ID && (
+            <div style={{ padding: '20px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <SucursalSubCard
+                nombre={nombreSucursal(opcion4.resultado.baseId)}
+                badge={{ label: 'Sucursal base', tone: 'info' }}
+                items={productos.map((p) => {
+                  const enCajaGris = opcion4.resultado.cajaGris.includes(p.sku);
+                  return {
+                    sku: p.sku,
+                    nombre: p.nombre,
+                    existencia: STOCK_POR_SUCURSAL[opcion4.resultado.baseId]?.[p.sku] ?? 0,
+                    qty: opcion4.qty[p.sku] ?? 0,
+                    unitario: p.unitario,
+                    editable: !enCajaGris,
+                    unavailable: enCajaGris,
+                    onChange: enCajaGris ? undefined : (v) => opcion4.onQtyChange(p.sku, v),
+                  };
+                })}
+              />
+
+              {opcion4.resultado.traspasos.asignaciones.map((asig) => (
+                <SucursalSubCard
+                  key={asig.sucursalId}
+                  nombre={nombreSucursal(asig.sucursalId)}
+                  badge={{ label: 'Traspaso entrante', tone: 'info' }}
+                  items={asig.piezas.map((pieza) => {
+                    const producto = productos.find((p) => p.sku === pieza.sku)!;
+                    return {
+                      sku: pieza.sku,
+                      nombre: producto.nombre,
+                      existencia: STOCK_POR_SUCURSAL[asig.sucursalId]?.[pieza.sku] ?? 0,
+                      qty: pieza.qty,
+                      unitario: producto.unitario,
+                      editable: false,
+                    };
+                  })}
+                />
+              ))}
+
+              {opcion4.needsRecalc && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    background: 'var(--danger-bg)',
+                    borderRadius: 8,
+                    padding: '12px 16px',
+                  }}
+                >
+                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--danger)' }}>
+                    Editaste una cantidad que requiere más traspaso del que ya está calculado. Recalcula antes de
+                    continuar.
+                  </span>
+                  <div
+                    onClick={opcion4.onRecalcular}
+                    style={{
+                      cursor: 'pointer',
+                      height: 34,
+                      padding: '0 18px',
+                      background: 'var(--navy)',
+                      borderRadius: 4,
+                      display: 'flex',
+                      alignItems: 'center',
+                      flexShrink: 0,
+                      marginLeft: 16,
+                    }}
+                  >
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#fff', textTransform: 'uppercase' }}>
+                      Recalcular
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
