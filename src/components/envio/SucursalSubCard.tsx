@@ -15,20 +15,31 @@ export interface ItemRow {
 
 interface SucursalSubCardProps {
   nombre: string;
+  /** Plaza/estado de la sucursal, en gris junto al nombre. */
+  plaza?: string;
   distanciaKm?: number;
   tiempoEntrega?: string;
   tipoEnvio?: string;
-  badge?: { label: string; tone: 'danger' | 'info' };
+  badge?: { label: string; tone: 'danger' | 'info' | 'amber' };
   items: ItemRow[];
   defaultOpen?: boolean;
   /** Contenido extra debajo de la tabla (p. ej. traspasos anidados de esta sucursal). */
   footer?: ReactNode;
   /** Versión más chica/liviana, para renderizar anidada dentro de otra tarjeta. */
   compact?: boolean;
+  /** Marcador de orden dentro de una cadena de consolidación (1, 2, 3…). */
+  paso?: number;
 }
+
+const BADGE_TONES = {
+  danger: { color: 'var(--danger)', background: 'var(--danger-bg)' },
+  info: { color: 'var(--info-blue)', background: 'rgba(30,136,229,0.1)' },
+  amber: { color: 'var(--amber)', background: 'var(--amber-bg)' },
+} as const;
 
 export default function SucursalSubCard({
   nombre,
+  plaza,
   distanciaKm,
   tiempoEntrega,
   tipoEnvio,
@@ -37,6 +48,7 @@ export default function SucursalSubCard({
   defaultOpen = true,
   footer,
   compact = false,
+  paso,
 }: SucursalSubCardProps) {
   const [open, setOpen] = useState(defaultOpen);
 
@@ -64,20 +76,48 @@ export default function SucursalSubCard({
           height: headerHeight,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 8 : 12 }}>
-          <span className="material-icons" style={{ fontSize: iconSize, color: 'var(--navy)' }}>
-            storefront
+        <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 8 : 12, minWidth: 0 }}>
+          {paso !== undefined ? (
+            <span
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                background: 'var(--amber)',
+                color: '#fff',
+                fontSize: 11,
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {paso}
+            </span>
+          ) : (
+            <span className="material-icons" style={{ fontSize: iconSize, color: 'var(--navy)' }}>
+              storefront
+            </span>
+          )}
+          <span style={{ fontSize: nombreSize, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap' }}>
+            {nombre}
           </span>
-          <span style={{ fontSize: nombreSize, fontWeight: 600, color: 'var(--text)' }}>{nombre}</span>
+          {plaza && (
+            <span style={{ fontSize: compact ? 11 : 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+              {plaza}
+            </span>
+          )}
           {badge && (
             <span
               style={{
                 fontSize: compact ? 11 : 12,
                 fontWeight: 600,
-                color: badge.tone === 'danger' ? 'var(--danger)' : 'var(--info-blue)',
-                background: badge.tone === 'danger' ? 'var(--danger-bg)' : 'rgba(30,136,229,0.1)',
+                color: BADGE_TONES[badge.tone].color,
+                background: BADGE_TONES[badge.tone].background,
                 padding: compact ? '2px 6px' : '3px 8px',
                 borderRadius: 4,
+                whiteSpace: 'nowrap',
               }}
             >
               {badge.label}

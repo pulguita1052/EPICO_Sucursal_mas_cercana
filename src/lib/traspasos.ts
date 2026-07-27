@@ -5,6 +5,8 @@ export interface Sucursal {
   nombre: string;
   categoria: CategoriaSucursal;
   distanciaKm: number;
+  /** Plaza/estado, para que se lea de dónde viene la mercancía (GDL, CDMX, …). */
+  plaza: string;
 }
 
 // Reserva mínima: una sucursal no presta si su stock restante tras el
@@ -19,6 +21,8 @@ export interface AsignacionTraspaso {
 export interface ResultadoTraspaso {
   asignaciones: AsignacionTraspaso[];
   cubierto: boolean;
+  /** Lo que quedó sin cubrir, para poder encadenar otra ronda de candidatas. */
+  restante: Record<string, number>;
 }
 
 export function calcularFaltante(
@@ -68,7 +72,11 @@ export function calcularTraspasos(
   }
 
   const cubierto = Object.values(restante).every((v) => v <= 0);
-  return { asignaciones, cubierto };
+  const pendiente: Record<string, number> = {};
+  for (const sku of Object.keys(restante)) {
+    if (restante[sku] > 0) pendiente[sku] = restante[sku];
+  }
+  return { asignaciones, cubierto, restante: pendiente };
 }
 
 export function sucursalMasCercana(sucursales: Sucursal[], excluirIds: string[] = []): Sucursal | undefined {
@@ -111,7 +119,12 @@ export function calcularOpcionConTraspasos(
 ): ResultadoOpcionConTraspasos {
   const base = sucursalMasCercana(sucursales);
   if (!base) {
-    return { viable: false, baseId: '', cajaGris: [], traspasos: { asignaciones: [], cubierto: false } };
+    return {
+      viable: false,
+      baseId: '',
+      cajaGris: [],
+      traspasos: { asignaciones: [], cubierto: false, restante: {} },
+    };
   }
 
   const stockBase = stockPorSucursal[base.id] ?? {};
@@ -138,4 +151,64 @@ export function ordenarComoCadena(
 ): AsignacionTraspaso[] {
   const distancia = (id: string) => sucursales.find((s) => s.id === id)?.distanciaKm ?? 0;
   return [...asignaciones].sort((a, b) => distancia(b.sucursalId) - distancia(a.sucursalId));
+}
+
+export interface ResultadoConsolidacionForanea {
+  viable: boolean;
+  baseId: string;
+  cajaGris: string[];
+  /** Sucursales de la misma plaza que envían directo a la base. */
+  locales: AsignacionTraspaso[];
+  /** Foráneas ordenadas de más lejana a más cercana: cada una entrega a la
+   *  siguiente y solo la última (la consolidadora) hace el envío a la base. */
+  cadenaForanea: AsignacionTraspaso[];
+}
+
+// Flujo de consolidación foránea: primero se agota lo que puede llegar por
+// traspaso local (misma plaza, envío directo a la base) y solo el faltante
+// restante se busca en plazas foráneas. Esas foráneas no mandan cada una su
+// propio envío a la base: se encadenan de la más lejana a la más cercana, de
+// modo que la mercancía se va juntando en el camino y baja a la base en un
+// solo envío consolidado.
+//
+// Mismas simplificaciones de prototipo que `calcularOpcionConTraspasos`
+// (sin promociones/pickup, orden solo por distancia, reserva mínima como
+// stand-in del umbral dinámico, sin regla de rentabilidad).
+export function calcularConsolidacionForanea(
+  qty: Record<string, number>,
+  sucursales: Sucursal[],
+  stockPorSucursal: Record<string, Record<string, number>>,
+): ResultadoConsolidacionForanea {
+  const base = sucursalMasCercana(sucursales);
+  if (!base) return { viable: false, baseId: '', cajaGris: [], locales: [], cadenaForanea: [] };
+
+  const stockBase = stockPorSucursal[base.id] ?? {};
+  const cajaGris = Object.keys(qty).filter((sku) => (stockBase[sku] ?? 0) === 0);
+
+  const qtyConsiderada: Record<string, number> = {};
+  for (const sku of Object.keys(qty)) {
+    if (!cajaGris.includes(sku)) qtyConsiderada[sku] = qty[sku];
+  }
+
+  const faltante = calcularFaltante(qtyConsiderada, stockBase);
+
+  const candidatasLocales = sucursales.filter(
+    (s) => s.id !== base.id && (s.categoria === 'local' || s.categoria === 'localExtendido'),
+  );
+  const tramoLocal = calcularTraspasos(faltante, candidatasLocales, stockPorSucursal);
+
+  const candidatasForaneas = sucursales.filter((s) => s.categoria === 'foranea');
+  const tramoForaneo = calcularTraspasos(tramoLocal.restante, candidatasForaneas, stockPorSucursal);
+
+  const cadenaForanea = ordenarComoCadena(tramoForaneo.asignaciones, sucursales);
+
+  return {
+    // Si lo local alcanzaba solo, esta opción sería idéntica a la de traspasos
+    // locales y no tendría sentido ofrecerla: se exige al menos un tramo foráneo.
+    viable: tramoForaneo.cubierto && cadenaForanea.length > 0,
+    baseId: base.id,
+    cajaGris,
+    locales: tramoLocal.asignaciones,
+    cadenaForanea,
+  };
 }

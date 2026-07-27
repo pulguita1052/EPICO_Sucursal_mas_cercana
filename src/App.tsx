@@ -15,6 +15,7 @@ import {
   STOCK_POR_SUCURSAL,
   QTY_PRE_INICIAL,
   QTY_SEL_BASE,
+  QTY_CONSOLIDACION_INICIAL,
   OPCIONES_ENVIO,
   nombreSucursal,
 } from './data/mock';
@@ -22,8 +23,10 @@ import {
   calcularFaltante,
   calcularTraspasos,
   calcularOpcionConTraspasos,
+  calcularConsolidacionForanea,
   type ResultadoTraspaso,
   type ResultadoOpcionConTraspasos,
+  type ResultadoConsolidacionForanea,
 } from './lib/traspasos';
 
 const stockPredefinida = STOCK_POR_SUCURSAL[SUCURSAL_PREDEFINIDA_ID];
@@ -43,8 +46,8 @@ function opcion4Inicial(): ResultadoOpcionConTraspasos {
   return calcularOpcionConTraspasos(QTY_SEL_BASE, SUCURSALES, STOCK_POR_SUCURSAL);
 }
 
-function consolidacionInicial(): ResultadoOpcionConTraspasos {
-  return calcularOpcionConTraspasos(QTY_SEL_BASE, SUCURSALES, STOCK_POR_SUCURSAL, ['foranea']);
+function consolidacionInicial(): ResultadoConsolidacionForanea {
+  return calcularConsolidacionForanea(QTY_CONSOLIDACION_INICIAL, SUCURSALES, STOCK_POR_SUCURSAL);
 }
 
 export default function App() {
@@ -63,9 +66,9 @@ export default function App() {
   const [opcion4Resultado, setOpcion4Resultado] = useState<ResultadoOpcionConTraspasos>(opcion4Inicial);
   const [needsRecalcOpcion4, setNeedsRecalcOpcion4] = useState(false);
 
-  const [qtyConsolidacion, setQtyConsolidacion] = useState<Record<string, number>>(QTY_SEL_BASE);
+  const [qtyConsolidacion, setQtyConsolidacion] = useState<Record<string, number>>(QTY_CONSOLIDACION_INICIAL);
   const [consolidacionResultado, setConsolidacionResultado] =
-    useState<ResultadoOpcionConTraspasos>(consolidacionInicial);
+    useState<ResultadoConsolidacionForanea>(consolidacionInicial);
   const [needsRecalcConsolidacion, setNeedsRecalcConsolidacion] = useState(false);
 
   function handleQtyPreChange(sku: string, qty: number) {
@@ -105,7 +108,7 @@ export default function App() {
   }
 
   function handleRecalcularConsolidacion() {
-    const resultado = calcularOpcionConTraspasos(qtyConsolidacion, SUCURSALES, STOCK_POR_SUCURSAL, ['foranea']);
+    const resultado = calcularConsolidacionForanea(qtyConsolidacion, SUCURSALES, STOCK_POR_SUCURSAL);
     setConsolidacionResultado(resultado);
     setNeedsRecalcConsolidacion(false);
     if (!resultado.viable && selectedOpcion === OPCION_CONSOLIDACION_ID) setSelectedOpcion(OPCIONES_ENVIO[0].id);

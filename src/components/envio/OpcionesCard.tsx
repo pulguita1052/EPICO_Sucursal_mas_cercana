@@ -1,15 +1,23 @@
 import type { Producto, OpcionEnvio } from '../../data/mock';
-import { nombreSucursal, STOCK_POR_SUCURSAL } from '../../data/mock';
-import type { ResultadoOpcionConTraspasos } from '../../lib/traspasos';
+import { nombreSucursal, plazaSucursal, STOCK_POR_SUCURSAL } from '../../data/mock';
+import type { ResultadoOpcionConTraspasos, ResultadoConsolidacionForanea } from '../../lib/traspasos';
 import SucursalSubCard from './SucursalSubCard';
 import TraspasosFooter from './TraspasosFooter';
-import CadenaConsolidacion from './CadenaConsolidacion';
+import ConsolidacionForaneaFooter from './ConsolidacionForaneaFooter';
 
 export const OPCION_4_ID = 'opcion-4';
 export const OPCION_CONSOLIDACION_ID = 'opcion-consolidacion';
 
 interface OpcionConTraspasosProps {
   resultado: ResultadoOpcionConTraspasos;
+  qty: Record<string, number>;
+  onQtyChange: (sku: string, qty: number) => void;
+  needsRecalc: boolean;
+  onRecalcular: () => void;
+}
+
+interface OpcionConsolidacionProps {
+  resultado: ResultadoConsolidacionForanea;
   qty: Record<string, number>;
   onQtyChange: (sku: string, qty: number) => void;
   needsRecalc: boolean;
@@ -24,7 +32,7 @@ interface OpcionesCardProps {
   onSelectOpcion: (opcionId: string) => void;
   onQtyChange: (opcionId: string, sku: string, qty: number) => void;
   opcion4?: OpcionConTraspasosProps;
-  opcionConsolidacion?: OpcionConTraspasosProps;
+  opcionConsolidacion?: OpcionConsolidacionProps;
 }
 
 function OpcionHeader({ label, envios, selected, onClick }: { label: string; envios: number; selected: boolean; onClick: () => void }) {
@@ -191,7 +199,8 @@ export default function OpcionesCard({
         <div style={{ borderRadius: 10, boxShadow: '0 3px 8px rgba(0,0,0,0.15)' }}>
           <OpcionHeader
             label="Opción 4 (Consolidación Foránea)"
-            envios={1 + opcionConsolidacion.resultado.traspasos.asignaciones.length}
+            // La cadena foránea completa cuenta como un único envío a la base.
+            envios={1 + opcionConsolidacion.resultado.locales.length + 1}
             selected={selectedOpcion === OPCION_CONSOLIDACION_ID}
             onClick={() => onSelectOpcion(OPCION_CONSOLIDACION_ID)}
           />
@@ -199,6 +208,7 @@ export default function OpcionesCard({
             <div style={{ padding: '20px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
               <SucursalSubCard
                 nombre={nombreSucursal(opcionConsolidacion.resultado.baseId)}
+                plaza={plazaSucursal(opcionConsolidacion.resultado.baseId)}
                 badge={{ label: 'Sucursal base', tone: 'info' }}
                 items={productos.map((p) => {
                   const enCajaGris = opcionConsolidacion.resultado.cajaGris.includes(p.sku);
@@ -214,11 +224,7 @@ export default function OpcionesCard({
                   };
                 })}
                 footer={
-                  <CadenaConsolidacion
-                    asignaciones={opcionConsolidacion.resultado.traspasos.asignaciones}
-                    nombreBase={nombreSucursal(opcionConsolidacion.resultado.baseId)}
-                    productos={productos}
-                  />
+                  <ConsolidacionForaneaFooter resultado={opcionConsolidacion.resultado} productos={productos} />
                 }
               />
 

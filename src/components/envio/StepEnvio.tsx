@@ -1,5 +1,9 @@
 import type { Producto, OpcionEnvio } from '../../data/mock';
-import type { ResultadoTraspaso, ResultadoOpcionConTraspasos } from '../../lib/traspasos';
+import type {
+  ResultadoTraspaso,
+  ResultadoOpcionConTraspasos,
+  ResultadoConsolidacionForanea,
+} from '../../lib/traspasos';
 import PredefinidaCard from './PredefinidaCard';
 import OpcionesCard from './OpcionesCard';
 
@@ -33,7 +37,7 @@ interface StepEnvioProps {
   needsRecalcOpcion4: boolean;
   onRecalcularOpcion4: () => void;
 
-  consolidacionResultado: ResultadoOpcionConTraspasos;
+  consolidacionResultado: ResultadoConsolidacionForanea;
   qtyConsolidacion: Record<string, number>;
   onQtyConsolidacionChange: (sku: string, qty: number) => void;
   needsRecalcConsolidacion: boolean;

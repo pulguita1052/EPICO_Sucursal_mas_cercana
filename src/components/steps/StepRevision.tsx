@@ -1,7 +1,11 @@
 import type { Escenario } from '../envio/StepEnvio';
 import { OPCION_4_ID, OPCION_CONSOLIDACION_ID } from '../envio/OpcionesCard';
 import type { OpcionEnvio } from '../../data/mock';
-import type { ResultadoTraspaso, ResultadoOpcionConTraspasos } from '../../lib/traspasos';
+import type {
+  ResultadoTraspaso,
+  ResultadoOpcionConTraspasos,
+  ResultadoConsolidacionForanea,
+} from '../../lib/traspasos';
 import { nombreSucursal } from '../../data/mock';
 
 interface Envio {
@@ -18,7 +22,7 @@ interface StepRevisionProps {
   selectedOpcion: string;
   qtyPorOpcion: Record<string, Record<string, number>>;
   opcion4Resultado: ResultadoOpcionConTraspasos;
-  consolidacionResultado: ResultadoOpcionConTraspasos;
+  consolidacionResultado: ResultadoConsolidacionForanea;
 }
 
 export default function StepRevision({
@@ -55,10 +59,25 @@ export default function StepRevision({
         : selectedOpcion === OPCION_CONSOLIDACION_ID
           ? [
               { nombre: nombreSucursal(consolidacionResultado.baseId), detalle: 'Sucursal base' },
-              ...consolidacionResultado.traspasos.asignaciones.map((a) => ({
+              ...consolidacionResultado.locales.map((a) => ({
                 nombre: nombreSucursal(a.sucursalId),
-                detalle: `${a.piezas.length} artículos · Consolidación foránea`,
+                detalle: `${a.piezas.length} artículos · Traspaso local`,
               })),
+              // La cadena foránea baja en un solo envío: se lista como una sola
+              // entrega, a cargo de la sucursal consolidadora.
+              ...(consolidacionResultado.cadenaForanea.length > 0
+                ? [
+                    {
+                      nombre: nombreSucursal(
+                        consolidacionResultado.cadenaForanea[consolidacionResultado.cadenaForanea.length - 1]
+                          .sucursalId,
+                      ),
+                      detalle: `Envío consolidado · ${consolidacionResultado.cadenaForanea.length} ${
+                        consolidacionResultado.cadenaForanea.length === 1 ? 'plaza foránea' : 'plazas foráneas'
+                      }`,
+                    },
+                  ]
+                : []),
             ]
           : (() => {
               const opcion = opciones.find((o) => o.id === selectedOpcion);
