@@ -29,7 +29,16 @@ export default function ConsolidacionForaneaFooter({ resultado, productos }: Con
   const { locales, cadenaForanea, baseId } = resultado;
   if (locales.length === 0 && cadenaForanea.length === 0) return null;
 
-  const ruta = [...cadenaForanea.map((a) => nombreSucursal(a.sucursalId)), nombreSucursal(baseId)].join('  →  ');
+  // Las sucursales de una misma plaza consolidan entre ellas antes de seguir a
+  // la siguiente, así que van juntas en el mismo tramo de la ruta.
+  const tramos: { plaza: string; nombres: string[] }[] = [];
+  for (const asig of cadenaForanea) {
+    const plaza = plazaSucursal(asig.sucursalId);
+    const actual = tramos[tramos.length - 1];
+    if (actual && actual.plaza === plaza) actual.nombres.push(nombreSucursal(asig.sucursalId));
+    else tramos.push({ plaza, nombres: [nombreSucursal(asig.sucursalId)] });
+  }
+  const ruta = [...tramos.map((t) => t.nombres.join(', ')), nombreSucursal(baseId)].join('  →  ');
 
   return (
     <div

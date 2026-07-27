@@ -24,6 +24,7 @@ export const SUCURSALES: Sucursal[] = [
   { id: 'los-altos', nombre: 'Los Altos', categoria: 'localExtendido', distanciaKm: 58, plaza: 'Tepatitlán, JAL' },
   { id: 'leon-bodega', nombre: 'León Bodega', categoria: 'foranea', distanciaKm: 210, plaza: 'León, GTO' },
   { id: 'toluca-bodega', nombre: 'Toluca Bodega', categoria: 'foranea', distanciaKm: 500, plaza: 'Toluca, EDOMEX' },
+  { id: 'cdmx-santa-martha', nombre: 'CDMX Santa Martha', categoria: 'foranea', distanciaKm: 535, plaza: 'CDMX' },
   { id: 'cdmx-bodega', nombre: 'CDMX Bodega', categoria: 'foranea', distanciaKm: 540, plaza: 'CDMX' },
 ];
 
@@ -47,7 +48,8 @@ export const STOCK_POR_SUCURSAL: Record<string, Record<string, number>> = {
   'los-altos': { P1: 12, P2: 8, P3: 0, P4: 10, P5: 6 },
   'leon-bodega': { P1: 80, P2: 60, P3: 0, P4: 70, P5: 40 },
   'toluca-bodega': { P1: 60, P2: 40, P3: 10, P4: 50, P5: 30 },
-  'cdmx-bodega': { P1: 120, P2: 90, P3: 60, P4: 100, P5: 60 },
+  'cdmx-santa-martha': { P1: 40, P2: 30, P3: 3, P4: 35, P5: 20 },
+  'cdmx-bodega': { P1: 120, P2: 90, P3: 20, P4: 100, P5: 60 },
 };
 
 // Cantidad pedida por defecto para la sucursal predefinida: el artículo P5
