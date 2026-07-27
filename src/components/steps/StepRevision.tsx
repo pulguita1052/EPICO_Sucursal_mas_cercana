@@ -50,7 +50,7 @@ export default function StepRevision({
         ]
       : selectedOpcion === OPCION_4_ID
         ? [
-            { nombre: nombreSucursal(opcion4Resultado.baseId), detalle: 'Sucursal base' },
+            { nombre: nombreSucursal(opcion4Resultado.baseId), detalle: 'Sucursal que envía a cliente' },
             ...opcion4Resultado.traspasos.asignaciones.map((a) => ({
               nombre: nombreSucursal(a.sucursalId),
               detalle: `${a.piezas.length} artículos · Traspaso entrante`,
@@ -58,7 +58,7 @@ export default function StepRevision({
           ]
         : selectedOpcion === OPCION_CONSOLIDACION_ID
           ? [
-              { nombre: nombreSucursal(consolidacionResultado.baseId), detalle: 'Sucursal base' },
+              { nombre: nombreSucursal(consolidacionResultado.baseId), detalle: 'Sucursal que envía a cliente' },
               ...consolidacionResultado.locales.map((a) => ({
                 nombre: nombreSucursal(a.sucursalId),
                 detalle: `${a.piezas.length} artículos · Traspaso local`,

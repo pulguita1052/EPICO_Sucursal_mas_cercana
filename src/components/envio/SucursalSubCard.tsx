@@ -20,7 +20,7 @@ interface SucursalSubCardProps {
   distanciaKm?: number;
   tiempoEntrega?: string;
   tipoEnvio?: string;
-  badge?: { label: string; tone: 'danger' | 'info' };
+  badge?: { label: string; tone: 'danger' | 'info' | 'amber' };
   items: ItemRow[];
   defaultOpen?: boolean;
   /** Contenido extra debajo de la tabla (p. ej. traspasos anidados de esta sucursal). */
@@ -32,6 +32,7 @@ interface SucursalSubCardProps {
 const BADGE_TONES = {
   danger: { color: 'var(--danger)', background: 'var(--danger-bg)' },
   info: { color: 'var(--info-blue)', background: 'rgba(30,136,229,0.1)' },
+  amber: { color: 'var(--amber)', background: 'var(--amber-bg)' },
 } as const;
 
 export default function SucursalSubCard({
