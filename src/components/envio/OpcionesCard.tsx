@@ -170,7 +170,7 @@ export default function OpcionesCard({
             <div style={{ padding: '20px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
               <SucursalSubCard
                 nombre={nombreSucursal(opcion4.resultado.baseId)}
-                badge={{ label: 'Sucursal base', tone: 'info' }}
+                badge={{ label: 'Sucursal que envía a cliente', tone: 'info' }}
                 items={productos.map((p) => {
                   const enCajaGris = opcion4.resultado.cajaGris.includes(p.sku);
                   return {
@@ -209,7 +209,7 @@ export default function OpcionesCard({
               <SucursalSubCard
                 nombre={nombreSucursal(opcionConsolidacion.resultado.baseId)}
                 plaza={plazaSucursal(opcionConsolidacion.resultado.baseId)}
-                badge={{ label: 'Sucursal base', tone: 'info' }}
+                badge={{ label: 'Sucursal que envía a cliente', tone: 'info' }}
                 items={productos.map((p) => {
                   const enCajaGris = opcionConsolidacion.resultado.cajaGris.includes(p.sku);
                   return {
