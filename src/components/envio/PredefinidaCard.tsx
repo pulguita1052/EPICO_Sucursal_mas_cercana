@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { Producto } from '../../data/mock';
 import type { ResultadoTraspaso } from '../../lib/traspasos';
-import { nombreSucursal, STOCK_POR_SUCURSAL } from '../../data/mock';
 import SucursalSubCard from './SucursalSubCard';
+import TraspasosFooter from './TraspasosFooter';
 
 interface PredefinidaCardProps {
   productos: Producto[];
@@ -111,26 +111,8 @@ export default function PredefinidaCard({
               editable: true,
               onChange: (v) => onQtyChange(p.sku, v),
             }))}
+            footer={<TraspasosFooter asignaciones={traspasos.asignaciones} productos={productos} />}
           />
-
-          {traspasos.asignaciones.map((asig) => (
-            <SucursalSubCard
-              key={asig.sucursalId}
-              nombre={nombreSucursal(asig.sucursalId)}
-              badge={{ label: 'Traspaso entrante', tone: 'info' }}
-              items={asig.piezas.map((pieza) => {
-                const producto = productos.find((p) => p.sku === pieza.sku)!;
-                return {
-                  sku: pieza.sku,
-                  nombre: producto.nombre,
-                  existencia: STOCK_POR_SUCURSAL[asig.sucursalId]?.[pieza.sku] ?? 0,
-                  qty: pieza.qty,
-                  unitario: producto.unitario,
-                  editable: false,
-                };
-              })}
-            />
-          ))}
 
           {needsRecalc && (
             <div

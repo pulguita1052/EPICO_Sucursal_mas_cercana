@@ -7,7 +7,7 @@ import StepCarrito from './components/steps/StepCarrito';
 import StepPago from './components/steps/StepPago';
 import StepRevision from './components/steps/StepRevision';
 import StepEnvio, { type Escenario, type TabEnvio } from './components/envio/StepEnvio';
-import { OPCION_4_ID } from './components/envio/OpcionesCard';
+import { OPCION_4_ID, OPCION_CONSOLIDACION_ID } from './components/envio/OpcionesCard';
 import {
   PRODUCTOS,
   SUCURSALES,
@@ -15,6 +15,7 @@ import {
   STOCK_POR_SUCURSAL,
   QTY_PRE_INICIAL,
   QTY_SEL_BASE,
+  QTY_CONSOLIDACION_INICIAL,
   OPCIONES_ENVIO,
   nombreSucursal,
 } from './data/mock';
@@ -22,8 +23,10 @@ import {
   calcularFaltante,
   calcularTraspasos,
   calcularOpcionConTraspasos,
+  calcularConsolidacionForanea,
   type ResultadoTraspaso,
   type ResultadoOpcionConTraspasos,
+  type ResultadoConsolidacionForanea,
 } from './lib/traspasos';
 
 const stockPredefinida = STOCK_POR_SUCURSAL[SUCURSAL_PREDEFINIDA_ID];
@@ -43,6 +46,10 @@ function opcion4Inicial(): ResultadoOpcionConTraspasos {
   return calcularOpcionConTraspasos(QTY_SEL_BASE, SUCURSALES, STOCK_POR_SUCURSAL);
 }
 
+function consolidacionInicial(): ResultadoConsolidacionForanea {
+  return calcularConsolidacionForanea(QTY_CONSOLIDACION_INICIAL, SUCURSALES, STOCK_POR_SUCURSAL);
+}
+
 export default function App() {
   const [step, setStep] = useState(0);
   const [tab, setTab] = useState<TabEnvio>('domicilio');
@@ -58,6 +65,11 @@ export default function App() {
   const [qtyOpcion4, setQtyOpcion4] = useState<Record<string, number>>(QTY_SEL_BASE);
   const [opcion4Resultado, setOpcion4Resultado] = useState<ResultadoOpcionConTraspasos>(opcion4Inicial);
   const [needsRecalcOpcion4, setNeedsRecalcOpcion4] = useState(false);
+
+  const [qtyConsolidacion, setQtyConsolidacion] = useState<Record<string, number>>(QTY_CONSOLIDACION_INICIAL);
+  const [consolidacionResultado, setConsolidacionResultado] =
+    useState<ResultadoConsolidacionForanea>(consolidacionInicial);
+  const [needsRecalcConsolidacion, setNeedsRecalcConsolidacion] = useState(false);
 
   function handleQtyPreChange(sku: string, qty: number) {
     setQtyPre((prev) => ({ ...prev, [sku]: qty }));
@@ -90,9 +102,37 @@ export default function App() {
     if (!resultado.viable && selectedOpcion === OPCION_4_ID) setSelectedOpcion(OPCIONES_ENVIO[0].id);
   }
 
+  function handleQtyConsolidacionChange(sku: string, qty: number) {
+    setQtyConsolidacion((prev) => ({ ...prev, [sku]: qty }));
+    setNeedsRecalcConsolidacion(true);
+  }
+
+  function handleRecalcularConsolidacion() {
+    const resultado = calcularConsolidacionForanea(qtyConsolidacion, SUCURSALES, STOCK_POR_SUCURSAL);
+    setConsolidacionResultado(resultado);
+    setNeedsRecalcConsolidacion(false);
+    if (!resultado.viable && selectedOpcion === OPCION_CONSOLIDACION_ID) setSelectedOpcion(OPCIONES_ENVIO[0].id);
+  }
+
+  function handleScenarioChange(nuevo: Escenario) {
+    setScenario(nuevo);
+    // Opción 4 y Consolidación Foránea son específicas de su escenario; al
+    // cambiar de escenario no se puede dejar seleccionada una que no aplica ahí.
+    setSelectedOpcion(OPCIONES_ENVIO[0].id);
+  }
+
   const opcion4Bloqueada =
     step === 2 && tab === 'domicilio' && scenario === 'seleccion' && selectedOpcion === OPCION_4_ID && needsRecalcOpcion4;
-  const goNextBloqueado = (step === 2 && tab === 'domicilio' && scenario === 'predefinida' && needsRecalcPre) || opcion4Bloqueada;
+  const consolidacionBloqueada =
+    step === 2 &&
+    tab === 'domicilio' &&
+    scenario === 'consolidacionForanea' &&
+    selectedOpcion === OPCION_CONSOLIDACION_ID &&
+    needsRecalcConsolidacion;
+  const goNextBloqueado =
+    (step === 2 && tab === 'domicilio' && scenario === 'predefinida' && needsRecalcPre) ||
+    opcion4Bloqueada ||
+    consolidacionBloqueada;
 
   function goNext() {
     if (goNextBloqueado) return;
@@ -120,7 +160,7 @@ export default function App() {
                     tab={tab}
                     onTabChange={setTab}
                     scenario={scenario}
-                    onScenarioChange={setScenario}
+                    onScenarioChange={handleScenarioChange}
                     productos={PRODUCTOS}
                     nombreSucursalPredefinida={nombreSucursal(SUCURSAL_PREDEFINIDA_ID)}
                     stockPropio={stockPredefinida}
@@ -139,6 +179,11 @@ export default function App() {
                     onQtyOpcion4Change={handleQtyOpcion4Change}
                     needsRecalcOpcion4={needsRecalcOpcion4}
                     onRecalcularOpcion4={handleRecalcularOpcion4}
+                    consolidacionResultado={consolidacionResultado}
+                    qtyConsolidacion={qtyConsolidacion}
+                    onQtyConsolidacionChange={handleQtyConsolidacionChange}
+                    needsRecalcConsolidacion={needsRecalcConsolidacion}
+                    onRecalcularConsolidacion={handleRecalcularConsolidacion}
                   />
                 )}
                 {step === 3 && (
@@ -151,6 +196,7 @@ export default function App() {
                     selectedOpcion={selectedOpcion}
                     qtyPorOpcion={qtyPorOpcion}
                     opcion4Resultado={opcion4Resultado}
+                    consolidacionResultado={consolidacionResultado}
                   />
                 )}
               </>

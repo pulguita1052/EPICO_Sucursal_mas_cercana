@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 export interface ItemRow {
   sku: string;
@@ -15,27 +15,53 @@ export interface ItemRow {
 
 interface SucursalSubCardProps {
   nombre: string;
+  /** Plaza/estado de la sucursal, en gris junto al nombre. */
+  plaza?: string;
   distanciaKm?: number;
   tiempoEntrega?: string;
   tipoEnvio?: string;
   badge?: { label: string; tone: 'danger' | 'info' };
   items: ItemRow[];
   defaultOpen?: boolean;
+  /** Contenido extra debajo de la tabla (p. ej. traspasos anidados de esta sucursal). */
+  footer?: ReactNode;
+  /** Versión más chica/liviana, para renderizar anidada dentro de otra tarjeta. */
+  compact?: boolean;
 }
+
+const BADGE_TONES = {
+  danger: { color: 'var(--danger)', background: 'var(--danger-bg)' },
+  info: { color: 'var(--info-blue)', background: 'rgba(30,136,229,0.1)' },
+} as const;
 
 export default function SucursalSubCard({
   nombre,
+  plaza,
   distanciaKm,
   tiempoEntrega,
   tipoEnvio,
   badge,
   items,
   defaultOpen = true,
+  footer,
+  compact = false,
 }: SucursalSubCardProps) {
   const [open, setOpen] = useState(defaultOpen);
 
+  const iconSize = compact ? 16 : 20;
+  const nombreSize = compact ? 14 : 16;
+  const headerHeight = compact ? 26 : 32;
+  const rowHeight = compact ? 36 : 44;
+  const cellSize = compact ? 12 : 13;
+
   return (
-    <div style={{ border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 20px 20px' }}>
+    <div
+      style={
+        compact
+          ? { padding: 0 }
+          : { border: '1px solid var(--border-strong)', borderRadius: 10, padding: '10px 20px 20px' }
+      }
+    >
       <div
         onClick={() => setOpen((o) => !o)}
         style={{
@@ -43,23 +69,31 @@ export default function SucursalSubCard({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          height: 32,
+          height: headerHeight,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className="material-icons" style={{ fontSize: 20, color: 'var(--navy)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 8 : 12, minWidth: 0 }}>
+          <span className="material-icons" style={{ fontSize: iconSize, color: 'var(--navy)' }}>
             storefront
           </span>
-          <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{nombre}</span>
+          <span style={{ fontSize: nombreSize, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap' }}>
+            {nombre}
+          </span>
+          {plaza && (
+            <span style={{ fontSize: compact ? 11 : 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+              {plaza}
+            </span>
+          )}
           {badge && (
             <span
               style={{
-                fontSize: 12,
+                fontSize: compact ? 11 : 12,
                 fontWeight: 600,
-                color: badge.tone === 'danger' ? 'var(--danger)' : 'var(--info-blue)',
-                background: badge.tone === 'danger' ? 'var(--danger-bg)' : 'rgba(30,136,229,0.1)',
-                padding: '3px 8px',
+                color: BADGE_TONES[badge.tone].color,
+                background: BADGE_TONES[badge.tone].background,
+                padding: compact ? '2px 6px' : '3px 8px',
                 borderRadius: 4,
+                whiteSpace: 'nowrap',
               }}
             >
               {badge.label}
@@ -67,10 +101,16 @@ export default function SucursalSubCard({
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 14, color: 'rgb(23,25,35)' }}>({items.length} ARTÍCULOS)</span>
+          <span style={{ fontSize: compact ? 12 : 14, color: 'rgb(23,25,35)' }}>
+            ({items.length} ARTÍCULOS)
+          </span>
           <span
             className="material-icons"
-            style={{ fontSize: 22, color: 'var(--text)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
+            style={{
+              fontSize: compact ? 18 : 22,
+              color: 'var(--text)',
+              transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+            }}
           >
             expand_more
           </span>
@@ -99,7 +139,7 @@ export default function SucursalSubCard({
             </div>
           )}
 
-          <div style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 5, overflow: 'hidden' }}>
+          <div style={{ marginTop: compact ? 8 : 16, border: '1px solid var(--border)', borderRadius: 5, overflow: 'hidden' }}>
             <div
               style={{
                 display: 'grid',
@@ -156,7 +196,7 @@ export default function SucursalSubCard({
                   gridTemplateColumns: '40px minmax(140px,1fr) 80px 70px 80px',
                   borderTop: '1px solid var(--border)',
                   alignItems: 'center',
-                  height: 44,
+                  height: rowHeight,
                   opacity: row.unavailable ? 0.55 : 1,
                 }}
               >
@@ -170,7 +210,7 @@ export default function SucursalSubCard({
                   title={row.nombre}
                   style={{
                     padding: 8,
-                    fontSize: 13,
+                    fontSize: cellSize,
                     color: 'var(--text)',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
@@ -179,7 +219,7 @@ export default function SucursalSubCard({
                 >
                   {row.nombre}
                 </span>
-                <span style={{ padding: 8, textAlign: 'center', fontSize: 13, color: 'var(--text)' }}>
+                <span style={{ padding: 8, textAlign: 'center', fontSize: cellSize, color: 'var(--text)' }}>
                   {row.existencia}
                 </span>
                 {row.unavailable ? (
@@ -216,14 +256,18 @@ export default function SucursalSubCard({
                     />
                   </span>
                 ) : (
-                  <span style={{ padding: 8, textAlign: 'center', fontSize: 13, color: 'var(--text)' }}>{row.qty}</span>
+                  <span style={{ padding: 8, textAlign: 'center', fontSize: cellSize, color: 'var(--text)' }}>
+                    {row.qty}
+                  </span>
                 )}
-                <span style={{ padding: 8, textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>
+                <span style={{ padding: 8, textAlign: 'center', fontSize: cellSize, fontWeight: 600, color: 'var(--text)' }}>
                   {row.unavailable ? '—' : `$${(row.qty * row.unitario).toLocaleString('es-MX')}`}
                 </span>
               </div>
             ))}
           </div>
+
+          {footer}
         </>
       )}
     </div>
