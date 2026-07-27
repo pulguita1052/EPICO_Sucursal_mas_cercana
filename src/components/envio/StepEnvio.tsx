@@ -3,7 +3,7 @@ import type { ResultadoTraspaso, ResultadoOpcionConTraspasos } from '../../lib/t
 import PredefinidaCard from './PredefinidaCard';
 import OpcionesCard from './OpcionesCard';
 
-export type Escenario = 'predefinida' | 'seleccion';
+export type Escenario = 'predefinida' | 'seleccion' | 'consolidacionForanea';
 export type TabEnvio = 'pickup' | 'domicilio';
 
 interface StepEnvioProps {
@@ -32,6 +32,12 @@ interface StepEnvioProps {
   onQtyOpcion4Change: (sku: string, qty: number) => void;
   needsRecalcOpcion4: boolean;
   onRecalcularOpcion4: () => void;
+
+  consolidacionResultado: ResultadoOpcionConTraspasos;
+  qtyConsolidacion: Record<string, number>;
+  onQtyConsolidacionChange: (sku: string, qty: number) => void;
+  needsRecalcConsolidacion: boolean;
+  onRecalcularConsolidacion: () => void;
 }
 
 const TABS: { id: TabEnvio; label: string }[] = [
@@ -42,6 +48,7 @@ const TABS: { id: TabEnvio; label: string }[] = [
 const ESCENARIOS: { id: Escenario; label: string }[] = [
   { id: 'predefinida', label: 'Sucursal predefinida' },
   { id: 'seleccion', label: 'Selección de opciones' },
+  { id: 'consolidacionForanea', label: 'Consolidación Foránea' },
 ];
 
 export default function StepEnvio(props: StepEnvioProps) {
@@ -116,7 +123,7 @@ export default function StepEnvio(props: StepEnvioProps) {
             ))}
           </div>
 
-          {scenario === 'predefinida' ? (
+          {scenario === 'predefinida' && (
             <PredefinidaCard
               productos={props.productos}
               nombreSucursalPredefinida={props.nombreSucursalPredefinida}
@@ -127,7 +134,9 @@ export default function StepEnvio(props: StepEnvioProps) {
               needsRecalc={props.needsRecalcPre}
               onRecalcular={props.onRecalcularPre}
             />
-          ) : (
+          )}
+
+          {scenario === 'seleccion' && (
             <OpcionesCard
               productos={props.productos}
               opciones={props.opciones}
@@ -141,6 +150,24 @@ export default function StepEnvio(props: StepEnvioProps) {
                 onQtyChange: props.onQtyOpcion4Change,
                 needsRecalc: props.needsRecalcOpcion4,
                 onRecalcular: props.onRecalcularOpcion4,
+              }}
+            />
+          )}
+
+          {scenario === 'consolidacionForanea' && (
+            <OpcionesCard
+              productos={props.productos}
+              opciones={props.opciones}
+              qtyPorOpcion={props.qtyPorOpcion}
+              selectedOpcion={props.selectedOpcion}
+              onSelectOpcion={props.onSelectOpcion}
+              onQtyChange={props.onQtySelChange}
+              opcionConsolidacion={{
+                resultado: props.consolidacionResultado,
+                qty: props.qtyConsolidacion,
+                onQtyChange: props.onQtyConsolidacionChange,
+                needsRecalc: props.needsRecalcConsolidacion,
+                onRecalcular: props.onRecalcularConsolidacion,
               }}
             />
           )}

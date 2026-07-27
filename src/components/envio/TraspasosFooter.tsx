@@ -46,6 +46,7 @@ export default function TraspasosFooter({ asignaciones, productos }: TraspasosFo
           <SucursalSubCard
             key={asig.sucursalId}
             compact
+            defaultOpen={false}
             nombre={nombreSucursal(asig.sucursalId)}
             badge={{ label: 'Traspaso entrante', tone: 'info' }}
             items={asig.piezas.map((pieza) => {

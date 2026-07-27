@@ -87,9 +87,11 @@ export interface ResultadoOpcionConTraspasos {
 }
 
 // "Opción con traspasos": arma una opción de envío alrededor de la sucursal más
-// cercana (base) y la completa con traspasos de sucursales locales/locales
-// extendidas dentro de su rango de distancia. Si con todo ese pool no se cubre
-// el 100% de lo que sí está disponible en la base, la opción no es viable.
+// cercana (base) y la completa con traspasos de sucursales candidatas
+// (por defecto locales/locales extendidas; ver `categoriasPermitidas` para
+// restringir a otras categorías, p. ej. solo foráneas para la cadena de
+// consolidación foránea). Si con todo ese pool no se cubre el 100% de lo que
+// sí está disponible en la base, la opción no es viable.
 //
 // Simplificaciones de prototipo, señaladas explícitamente porque la regla de
 // negocio real todavía no está definida:
@@ -105,6 +107,7 @@ export function calcularOpcionConTraspasos(
   qty: Record<string, number>,
   sucursales: Sucursal[],
   stockPorSucursal: Record<string, Record<string, number>>,
+  categoriasPermitidas: CategoriaSucursal[] = ['local', 'localExtendido'],
 ): ResultadoOpcionConTraspasos {
   const base = sucursalMasCercana(sucursales);
   if (!base) {
@@ -120,10 +123,19 @@ export function calcularOpcionConTraspasos(
   }
 
   const faltante = calcularFaltante(qtyConsiderada, stockBase);
-  const candidatas = sucursales.filter(
-    (s) => s.id !== base.id && (s.categoria === 'local' || s.categoria === 'localExtendido'),
-  );
+  const candidatas = sucursales.filter((s) => s.id !== base.id && categoriasPermitidas.includes(s.categoria));
   const traspasos = calcularTraspasos(faltante, candidatas, stockPorSucursal, []);
 
   return { viable: traspasos.cubierto, baseId: base.id, cajaGris, traspasos };
+}
+
+// Ordena una lista de asignaciones como una cadena física: de la sucursal más
+// lejana a la más cercana, para que cada una "entregue" a la siguiente y solo
+// la última (la más cercana a la base) sea la que finalmente envía a la base.
+export function ordenarComoCadena(
+  asignaciones: AsignacionTraspaso[],
+  sucursales: Sucursal[],
+): AsignacionTraspaso[] {
+  const distancia = (id: string) => sucursales.find((s) => s.id === id)?.distanciaKm ?? 0;
+  return [...asignaciones].sort((a, b) => distancia(b.sucursalId) - distancia(a.sucursalId));
 }
