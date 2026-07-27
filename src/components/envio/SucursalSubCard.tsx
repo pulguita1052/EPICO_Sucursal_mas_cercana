@@ -20,21 +20,18 @@ interface SucursalSubCardProps {
   distanciaKm?: number;
   tiempoEntrega?: string;
   tipoEnvio?: string;
-  badge?: { label: string; tone: 'danger' | 'info' | 'amber' };
+  badge?: { label: string; tone: 'danger' | 'info' };
   items: ItemRow[];
   defaultOpen?: boolean;
   /** Contenido extra debajo de la tabla (p. ej. traspasos anidados de esta sucursal). */
   footer?: ReactNode;
   /** Versión más chica/liviana, para renderizar anidada dentro de otra tarjeta. */
   compact?: boolean;
-  /** Marcador de orden dentro de una cadena de consolidación (1, 2, 3…). */
-  paso?: number;
 }
 
 const BADGE_TONES = {
   danger: { color: 'var(--danger)', background: 'var(--danger-bg)' },
   info: { color: 'var(--info-blue)', background: 'rgba(30,136,229,0.1)' },
-  amber: { color: 'var(--amber)', background: 'var(--amber-bg)' },
 } as const;
 
 export default function SucursalSubCard({
@@ -48,7 +45,6 @@ export default function SucursalSubCard({
   defaultOpen = true,
   footer,
   compact = false,
-  paso,
 }: SucursalSubCardProps) {
   const [open, setOpen] = useState(defaultOpen);
 
@@ -77,29 +73,9 @@ export default function SucursalSubCard({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 8 : 12, minWidth: 0 }}>
-          {paso !== undefined ? (
-            <span
-              style={{
-                width: 18,
-                height: 18,
-                borderRadius: '50%',
-                background: 'var(--amber)',
-                color: '#fff',
-                fontSize: 11,
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {paso}
-            </span>
-          ) : (
-            <span className="material-icons" style={{ fontSize: iconSize, color: 'var(--navy)' }}>
-              storefront
-            </span>
-          )}
+          <span className="material-icons" style={{ fontSize: iconSize, color: 'var(--navy)' }}>
+            storefront
+          </span>
           <span style={{ fontSize: nombreSize, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap' }}>
             {nombre}
           </span>
