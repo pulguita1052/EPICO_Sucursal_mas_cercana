@@ -2,6 +2,7 @@ import type { Producto, OpcionEnvio } from '../../data/mock';
 import { nombreSucursal, STOCK_POR_SUCURSAL } from '../../data/mock';
 import type { ResultadoOpcionConTraspasos } from '../../lib/traspasos';
 import SucursalSubCard from './SucursalSubCard';
+import TraspasosFooter from './TraspasosFooter';
 
 export const OPCION_4_ID = 'opcion-4';
 
@@ -135,26 +136,10 @@ export default function OpcionesCard({
                     onChange: enCajaGris ? undefined : (v) => opcion4.onQtyChange(p.sku, v),
                   };
                 })}
+                footer={
+                  <TraspasosFooter asignaciones={opcion4.resultado.traspasos.asignaciones} productos={productos} />
+                }
               />
-
-              {opcion4.resultado.traspasos.asignaciones.map((asig) => (
-                <SucursalSubCard
-                  key={asig.sucursalId}
-                  nombre={nombreSucursal(asig.sucursalId)}
-                  badge={{ label: 'Traspaso entrante', tone: 'info' }}
-                  items={asig.piezas.map((pieza) => {
-                    const producto = productos.find((p) => p.sku === pieza.sku)!;
-                    return {
-                      sku: pieza.sku,
-                      nombre: producto.nombre,
-                      existencia: STOCK_POR_SUCURSAL[asig.sucursalId]?.[pieza.sku] ?? 0,
-                      qty: pieza.qty,
-                      unitario: producto.unitario,
-                      editable: false,
-                    };
-                  })}
-                />
-              ))}
 
               {opcion4.needsRecalc && (
                 <div
